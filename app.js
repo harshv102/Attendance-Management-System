@@ -32,20 +32,36 @@ app.use((req, res, next) => {
 const upload = multer({ storage: multer.memoryStorage() });
 
 // MySQL Pool - Support both DATABASE_URL and individual env vars
-const dbConfig = process.env.DATABASE_URL 
-  ? process.env.DATABASE_URL 
-  : {
-      host: process.env.DB_HOST || "localhost",
-      user: process.env.DB_USER || "root",
-      password: process.env.DB_PASSWORD || "638737",
-      database: process.env.DB_NAME || "lms",
-      waitForConnections: true,
-      connectionLimit: 10,
-      queueLimit: 0
-    };
+
+// MySQL Pool - Support both DATABASE_URL and individual env vars
+let dbConfig;
+
+if (process.env.DATABASE_URL) {
+  // Parse DATABASE_URL for PlanetScale (SSL required)
+  const url = new URL(process.env.DATABASE_URL);
+  dbConfig = {
+    host: url.hostname,
+    user: url.username,
+    password: url.password,
+    database: url.pathname.slice(1),
+    waitForConnections: true,
+    connectionLimit: 10,
+    queueLimit: 0,
+    ssl: { rejectUnauthorized: false }
+  };
+} else {
+  dbConfig = {
+    host: process.env.DB_HOST || "localhost",
+    user: process.env.DB_USER || "root",
+    password: process.env.DB_PASSWORD || "638737",
+    database: process.env.DB_NAME || "lms",
+    waitForConnections: true,
+    connectionLimit: 10,
+    queueLimit: 0
+  };
+}
 
 const pool = mysql.createPool(dbConfig);
-
 /* ---------------------------------------------------
    INITIALIZE DATABASE TABLES
 --------------------------------------------------- */
@@ -58,7 +74,7 @@ async function initializeDatabase() {
     await conn.execute("DROP TABLE IF EXISTS attendance");
     await conn.execute("DROP TABLE IF EXISTS employees");
 
-    // Create employees table with emp_id as VARCHAR
+      // Create employees table with emp_id as VARCHAR
     await conn.execute(`
       CREATE TABLE IF NOT EXISTS employees (
         emp_id VARCHAR(255) PRIMARY KEY,
@@ -113,7 +129,8 @@ async function initializeDatabase() {
     conn.release();
     console.log("✓ Database tables initialized successfully");
   } catch (error) {
-    console.error("Error initializing database:", error.message);
+    console.error("Error initializing database:", error.message || error);
+    console.error("Full error:", error);
   }
 }
 
