@@ -1,0 +1,306 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Attendance Management System</title>
+  <link rel="stylesheet" href="/css/styles.css">
+</head>
+<body>
+  <div class="container">
+    <!-- Navbar -->
+    <nav class="navbar">
+      <h1>📋 Attendance System</h1>
+      <div class="nav-links">
+        <a href="#" onclick="showPage('dashboard'); return false;">Dashboard</a>
+        <a href="#" onclick="showPage('employees'); return false;">Employees</a>
+        <a href="#" onclick="showPage('attendance'); return false;">Attendance</a>
+        <a href="#" onclick="showPage('leave'); return false;">Leave</a>
+        <a href="#" onclick="showPage('bulk'); return false;">Bulk Import</a>
+        <a href="#" onclick="showPage('reports'); return false;">Reports</a>
+        <a href="#" onclick="adminLogout(); return false;">Logout</a>
+      </div>
+    </nav>
+
+    <!-- Main Content -->
+    <div class="content">
+      <!-- DASHBOARD PAGE -->
+      <div id="dashboard-page" class="page active">
+        <h2>📊 Dashboard</h2>
+        <div class="stats-container">
+          <div class="stat-card" onclick="goToEmployees()">
+            <h3>Total Employees</h3>
+            <div class="number" id="total-employees">0</div>
+          </div>
+          <div class="stat-card" onclick="goToPresent()">
+            <h3>Present Today</h3>
+            <div class="number" id="total-present">0</div>
+          </div>
+          <div class="stat-card" onclick="goToAbsent()">
+            <h3>Absent Today</h3>
+            <div class="number" id="total-absent">0</div>
+          </div>
+          <div class="stat-card" onclick="goToRecords()">
+            <h3>Total Records</h3>
+            <div class="number" id="total-leaves">0</div>
+          </div>
+        </div>
+      </div>
+
+      <!-- EMPLOYEES PAGE -->
+      <div id="employees-page" class="page">
+        <h2>👥 Employee Management</h2>
+        
+        <div class="form-container">
+          <h3>Add New Employee</h3>
+          <div class="form-row">
+            <div class="form-group">
+              <label for="emp-id">Employee ID</label>
+              <input type="text" id="emp-id" placeholder="e.g., EMP001">
+            </div>
+            <div class="form-group">
+              <label for="emp-name">Employee Name</label>
+              <input type="text" id="emp-name" placeholder="e.g., John Doe">
+            </div>
+            <div class="form-group" style="display: flex; align-items: flex-end;">
+              <button class="btn btn-primary" onclick="addEmployee()">Add Employee</button>
+            </div>
+          </div>
+        </div>
+
+        <h3>All Employees</h3>
+        <table>
+          <thead>
+            <tr>
+              <th>Employee ID</th>
+              <th>Employee Name</th>
+            </tr>
+          </thead>
+          <tbody id="employees-table">
+            <tr>
+              <td colspan="2">Loading...</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+
+      <!-- ATTENDANCE PAGE -->
+      <div id="attendance-page" class="page">
+        <h2>✓ Attendance Management</h2>
+        
+        <div class="form-container">
+          <h3>Mark Attendance</h3>
+          <div class="form-row">
+            <div class="form-group">
+              <label for="attendance-emp-id">Employee ID</label>
+              <input type="text" id="attendance-emp-id" placeholder="e.g., EMP001">
+            </div>
+            <div class="form-group" style="display: flex; gap: 0.5rem; align-items: flex-end;">
+              <button class="btn btn-success" onclick="markAttendance('present')" style="flex: 1;">Mark Present</button>
+              <button class="btn btn-danger" onclick="markAttendance('absent')" style="flex: 1;">Mark Absent</button>
+            </div>
+          </div>
+        </div>
+
+        <div id="present-block">
+          <h3>Present Today</h3>
+          <table>
+          <thead>
+            <tr>
+              <th>Employee ID</th>
+              <th>Employee Name</th>
+              <th>Timestamp</th>
+            </tr>
+          </thead>
+          <tbody id="present-table">
+            <tr>
+              <td colspan="3">Loading...</td>
+            </tr>
+          </tbody>
+          </table>
+        </div>
+
+        <div id="absent-block">
+          <h3 style="margin-top: 2rem;">Absent Today</h3>
+          <table>
+          <thead>
+            <tr>
+              <th>Employee ID</th>
+              <th>Employee Name</th>
+              <th>Timestamp</th>
+            </tr>
+          </thead>
+          <tbody id="absent-table">
+            <tr>
+              <td colspan="3">Loading...</td>
+            </tr>
+          </tbody>
+          </table>
+        </div>
+      </div>
+
+      <!-- LEAVE PAGE -->
+      <div id="leave-page" class="page">
+        <h2>🏖️ Leave Management</h2>
+        
+        <div class="form-container">
+          <h3>Apply for Leave</h3>
+          <div class="form-row">
+            <div class="form-group">
+              <label for="leave-emp-id">Employee ID</label>
+              <input type="text" id="leave-emp-id" placeholder="e.g., EMP001">
+            </div>
+            <div class="form-group">
+              <label for="leave-type">Leave Type</label>
+              <select id="leave-type">
+                <option value="">Select Leave Type</option>
+                <option value="sick">Sick Leave</option>
+                <option value="casual">Casual Leave</option>
+                <option value="personal">Personal Leave</option>
+                <option value="unpaid">Unpaid Leave</option>
+              </select>
+            </div>
+            <div class="form-group">
+              <label for="leave-from">From Date</label>
+              <input type="date" id="leave-from">
+            </div>
+            <div class="form-group">
+              <label for="leave-to">To Date</label>
+              <input type="date" id="leave-to">
+            </div>
+          </div>
+          <div class="form-group">
+            <label for="leave-reason">Reason</label>
+            <textarea id="leave-reason" placeholder="Enter reason for leave (optional)"></textarea>
+          </div>
+          <button class="btn btn-primary" onclick="applyLeave()">Apply Leave</button>
+        </div>
+
+        <h3>Leave Requests</h3>
+        <table>
+          <thead>
+            <tr>
+              <th>Employee ID</th>
+              <th>Leave Type</th>
+              <th>From Date</th>
+              <th>To Date</th>
+              <th>Reason</th>
+              <th>Status</th>
+            </tr>
+          </thead>
+          <tbody id="leave-table">
+            <tr>
+              <td colspan="6">Loading...</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+
+      <!-- BULK IMPORT PAGE -->
+      <div id="bulk-page" class="page">
+        <h2>📤 Bulk Import</h2>
+        
+        <div class="stats-container" style="margin-bottom: 2rem;">
+          <div class="form-container" style="grid-column: 1 / -1;">
+            <h3>📁 Import Employees from Excel</h3>
+            <p style="color: #666; margin-bottom: 1rem;">Upload an Excel file with columns: <code>emp_id</code> and <code>emp_name</code></p>
+            <div class="form-row">
+              <div class="form-group">
+                <input type="file" id="users-file" accept=".xlsx,.xls,.csv" placeholder="Select Excel file">
+              </div>
+              <div class="form-group" style="display: flex; align-items: flex-end;">
+                <button class="btn btn-primary" onclick="bulkImportUsers()" style="width: 100%;">Import Users</button>
+              </div>
+            </div>
+            <div id="users-result"></div>
+          </div>
+
+          <div class="form-container" style="grid-column: 1 / -1;">
+            <h3>📊 Import Attendance from Excel</h3>
+            <p style="color: #666; margin-bottom: 1rem;">Upload an Excel file with columns: <code>emp_id</code>, <code>attendance_type</code> (PRE/ABS), <code>attendance_date</code> (optional)</p>
+            <div class="form-row">
+              <div class="form-group">
+                <input type="file" id="attendance-file" accept=".xlsx,.xls,.csv" placeholder="Select Excel file">
+              </div>
+              <div class="form-group" style="display: flex; align-items: flex-end;">
+                <button class="btn btn-primary" onclick="bulkImportAttendance()" style="width: 100%;">Import Attendance</button>
+              </div>
+            </div>
+            <div id="attendance-result"></div>
+          </div>
+        </div>
+
+        <h3>📋 Template Examples</h3>
+        <p style="color: #666; margin-bottom: 1rem;">Download and use these templates:</p>
+        <div style="display: flex; gap: 1rem; flex-wrap: wrap;">
+          <button class="btn btn-info" onclick="downloadEmployeeTemplate()">📥 Employee Template</button>
+          <button class="btn btn-info" onclick="downloadAttendanceTemplate()">📥 Attendance Template</button>
+        </div>
+      </div>
+
+      <!-- REPORTS PAGE -->
+      <div id="reports-page" class="page">
+        <h2>📈 Reports</h2>
+        
+        <div style="margin-bottom: 1.5rem;">
+          <h3>Download Reports</h3>
+          <div style="display: flex; gap: 1rem; flex-wrap: wrap;">
+            <button class="btn btn-success" onclick="downloadReportsExcel('all')">📥 All Employees Report</button>
+            <button class="btn btn-success" onclick="downloadReportsExcel('present')">📥 Present Employees Report</button>
+            <button class="btn btn-success" onclick="downloadReportsExcel('absent')">📥 Absent Employees Report</button>
+          </div>
+        </div>
+
+        <div class="stats-container">
+          <div class="stat-card">
+            <h3>Total Employees</h3>
+            <div class="number" id="report-total-emp">0</div>
+          </div>
+          <div class="stat-card">
+            <h3>Total Present</h3>
+            <div class="number" id="report-present">0</div>
+          </div>
+          <div class="stat-card">
+            <h3>Total Absent</h3>
+            <div class="number" id="report-absent">0</div>
+          </div>
+          <div class="stat-card">
+            <h3>Attendance %</h3>
+            <div class="number" id="report-present-percent">0%</div>
+          </div>
+        </div>
+
+        <h3 style="margin-top: 2rem;">Summary</h3>
+        <table>
+          <thead>
+            <tr>
+              <th>Metric</th>
+              <th>Value</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td>Total Employees</td>
+              <td id="summary-emp">-</td>
+            </tr>
+            <tr>
+              <td>Present Records</td>
+              <td id="summary-present">-</td>
+            </tr>
+            <tr>
+              <td>Absent Records</td>
+              <td id="summary-absent">-</td>
+            </tr>
+            <tr>
+              <td>Attendance Rate</td>
+              <td id="summary-rate">-</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+
+  <script src="/js/app.js"></script>
+</body>
+</html>

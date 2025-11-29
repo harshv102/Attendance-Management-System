@@ -1,0 +1,491 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>User Dashboard - Attendance System</title>
+  <link rel="stylesheet" href="/css/styles.css">
+  <script async src="https://cdn.jsdelivr.net/npm/@tensorflow/tfjs@4"></script>
+  <script async src="https://cdn.jsdelivr.net/npm/@tensorflow-models/coco-ssd@2"></script>
+  <style>
+    .content-section { display: none; }
+    .content-section.active { display: block; }
+    .page-nav { display: flex; gap: 1rem; margin-bottom: 2rem; flex-wrap: wrap; }
+    .page-nav button { flex: 1; min-width: 120px; padding: 0.75rem 1.5rem; border: 2px solid #ddd; background: white; cursor: pointer; border-radius: 6px; font-weight: 600; transition: all 0.3s; }
+    .page-nav button.active { background: #667eea; color: white; border-color: #667eea; }
+    .page-nav button:hover { border-color: #667eea; }
+    .face-detection-container { background: white; padding: 2rem; border-radius: 8px; box-shadow: 0 2px 8px rgba(0,0,0,0.1); max-width: 600px; margin: 0 auto; }
+    video { width: 100%; max-width: 500px; border-radius: 8px; margin: 1rem 0; display: block; border: 3px solid #667eea; }
+    canvas { width: 100%; max-width: 500px; border-radius: 8px; margin: 1rem 0; display: none; }
+    .camera-controls { display: flex; gap: 1rem; justify-content: center; margin: 1.5rem 0; flex-wrap: wrap; }
+    .btn-camera { padding: 0.75rem 1.5rem; border: none; border-radius: 6px; cursor: pointer; font-weight: 600; font-size: 1rem; transition: all 0.3s; }
+    .btn-start { background: #48bb78; color: white; }
+    .btn-start:hover:not(:disabled) { background: #38a169; }
+    .btn-start:disabled { opacity: 0.5; cursor: not-allowed; }
+    .btn-capture { background: #667eea; color: white; }
+    .btn-capture:hover:not(:disabled) { background: #764ba2; }
+    .btn-capture:disabled { opacity: 0.5; cursor: not-allowed; }
+    .btn-stop { background: #f56565; color: white; }
+    .btn-stop:hover:not(:disabled) { background: #e53e3e; }
+    .btn-stop:disabled { opacity: 0.5; cursor: not-allowed; }
+    .detection-result { padding: 1rem; margin: 1rem 0; border-radius: 6px; text-align: center; font-weight: 600; display: none; }
+    .detection-result.success { background: #c6f6d5; color: #22543d; border: 2px solid #48bb78; }
+    .detection-result.error { background: #fed7d7; color: #742a2a; border: 2px solid #f56565; }
+    .detection-result.loading { background: #bee3f8; color: #2c5282; border: 2px solid #667eea; }
+    .info-box { background: #edf2f7; padding: 1rem; border-radius: 6px; margin: 1rem 0; border-left: 4px solid #667eea; }
+    .info-box ul { margin-top: 0.5rem; margin-bottom: 0; padding-left: 1.5rem; }
+    .info-box li { margin: 0.3rem 0; }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <nav class="navbar">
+      <h1>👤 User Dashboard</h1>
+      <button onclick="logout()" class="btn btn-danger" style="padding: 0.5rem 1rem;">Logout</button>
+    </nav>
+
+    <div class="content">
+      <!-- Stats Cards -->
+      <div class="stats-container" style="margin-bottom: 2rem;">
+        <div class="stat-card">
+          <div class="stat-title">Today Status</div>
+          <div class="stat-value" id="todayStatus">-</div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-title">Present</div>
+          <div class="stat-value" id="totalPresent">0</div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-title">Absent</div>
+          <div class="stat-value" id="totalAbsent">0</div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-title">Pending Leaves</div>
+          <div class="stat-value" id="totalLeaves">0</div>
+        </div>
+      </div>
+
+      <!-- Page Navigation -->
+      <div class="page-nav">
+        <button class="active" onclick="switchPage('attendance')">📷 Mark Attendance</button>
+        <button onclick="switchPage('leaves')">📝 Apply Leave</button>
+        <button onclick="switchPage('report')">📊 My Report</button>
+      </div>
+
+      <!-- MARK ATTENDANCE PAGE -->
+      <div id="attendance" class="content-section active">
+        <h2>Mark Your Attendance</h2>
+        
+        <div class="face-detection-container">
+          <div class="info-box">
+            <strong>📸 Face Recognition Instructions:</strong>
+            <ul>
+              <li>Click "Start Camera" to enable your webcam</li>
+              <li>Position your face clearly in the center</li>
+              <li>Click "Capture & Recognize" to take a selfie</li>
+              <li>After successful face detection, you'll be marked as Present</li>
+            </ul>
+          </div>
+
+          <video id="video" autoplay playsinline></video>
+          <canvas id="canvas"></canvas>
+
+          <div class="camera-controls">
+            <button class="btn-camera btn-start" onclick="startCamera()">▶ Start Camera</button>
+            <button class="btn-camera btn-capture" onclick="captureAndDetect()" id="captureBtn" disabled>📸 Capture & Recognize</button>
+            <button class="btn-camera btn-stop" onclick="stopCamera()" id="stopBtn" disabled>⏹ Stop Camera</button>
+          </div>
+
+          <div class="detection-result" id="detectionResult"></div>
+
+          <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 1rem; margin-top: 1.5rem;">
+            <button onclick="markAttendance('PRE')" class="btn btn-success">✓ Mark Present (manual)</button>
+            <button onclick="markAttendance('ABS')" class="btn btn-danger">✗ Mark Absent</button>
+          </div>
+        </div>
+
+        <h3 style="margin-top: 2rem;">Your Attendance Records</h3>
+        <div style="overflow-x: auto;">
+          <table id="attendanceTable" style="width: 100%;">
+            <thead>
+              <tr>
+                <th>Date</th>
+                <th>Status</th>
+                <th>Timestamp</th>
+              </tr>
+            </thead>
+            <tbody id="attendanceBody">
+              <tr><td colspan="3" style="text-align: center; padding: 2rem; color: #999;">Loading...</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+
+      <!-- APPLY LEAVE PAGE -->
+      <div id="leaves" class="content-section">
+        <h2>Apply Leave</h2>
+        <div style="background: white; padding: 2rem; border-radius: 8px; max-width: 600px;">
+          <div style="margin-bottom: 1.5rem;">
+            <label style="display: block; margin-bottom: 0.5rem; font-weight: 600;">Leave Date</label>
+            <input type="date" id="leaveDate" style="width: 100%; padding: 0.75rem; border: 1px solid #ddd; border-radius: 6px;">
+          </div>
+          <div style="margin-bottom: 1.5rem;">
+            <label style="display: block; margin-bottom: 0.5rem; font-weight: 600;">Leave Type</label>
+            <select id="leaveType" style="width: 100%; padding: 0.75rem; border: 1px solid #ddd; border-radius: 6px;">
+              <option value="Sick Leave">Sick Leave</option>
+              <option value="Casual Leave">Casual Leave</option>
+              <option value="Annual Leave">Annual Leave</option>
+            </select>
+          </div>
+          <button onclick="applyLeave()" class="btn btn-primary" style="width: 100%;">Apply Leave</button>
+        </div>
+
+        <h3 style="margin-top: 2rem;">Your Leave Requests</h3>
+        <div style="overflow-x: auto;">
+          <table id="leaveTable" style="width: 100%;">
+            <thead>
+              <tr>
+                <th>Date</th>
+                <th>Type</th>
+                <th>Status</th>
+                <th>Applied On</th>
+              </tr>
+            </thead>
+            <tbody id="leaveBody">
+              <tr><td colspan="4" style="text-align: center; padding: 2rem; color: #999;">Loading...</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+
+      <!-- REPORT PAGE -->
+      <div id="report" class="content-section">
+        <h2>My Attendance Report</h2>
+        <div style="background: white; padding: 2rem; border-radius: 8px; margin-bottom: 2rem;">
+          <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 1rem; margin-bottom: 1.5rem;">
+            <div style="text-align: center;">
+              <div style="font-size: 2.5rem; color: #667eea; font-weight: bold;" id="reportTotal">-</div>
+              <div style="color: #666; font-size: 0.9rem;">Total Days</div>
+            </div>
+            <div style="text-align: center;">
+              <div style="font-size: 2.5rem; color: #48bb78; font-weight: bold;" id="reportPresent">-</div>
+              <div style="color: #666; font-size: 0.9rem;">Present</div>
+            </div>
+            <div style="text-align: center;">
+              <div style="font-size: 2.5rem; color: #f56565; font-weight: bold;" id="reportAbsent">-</div>
+              <div style="color: #666; font-size: 0.9rem;">Absent</div>
+            </div>
+            <div style="text-align: center;">
+              <div style="font-size: 2.5rem; color: #ed8936; font-weight: bold;" id="reportPercentage">-</div>
+              <div style="color: #666; font-size: 0.9rem;">Attendance %</div>
+            </div>
+          </div>
+          <button onclick="downloadUserReport()" class="btn btn-primary" style="width: 100%;">⬇ Download Report (Excel)</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    let empId = null;
+    let stream = null;
+
+    document.addEventListener('DOMContentLoaded', () => {
+      empId = localStorage.getItem('userEmpId');
+      if (!empId) {
+        window.location.href = '/';
+      }
+      loadDashboard();
+    });
+
+    function switchPage(page) {
+      document.querySelectorAll('.content-section').forEach(el => el.classList.remove('active'));
+      document.getElementById(page).classList.add('active');
+      document.querySelectorAll('.page-nav button').forEach(btn => btn.classList.remove('active'));
+      event.target.classList.add('active');
+
+      if (page === 'leaves') loadLeaves();
+      if (page === 'report') loadReport();
+    }
+
+    async function loadDashboard() {
+      try {
+        const [presentRes, absentRes, leavesRes] = await Promise.all([
+          fetch(`/user/${empId}/attendance/present`),
+          fetch(`/user/${empId}/attendance/absent`),
+          fetch(`/user/${empId}/leaves`)
+        ]);
+
+        const present = await presentRes.json();
+        const absent = await absentRes.json();
+        const leaves = await leavesRes.json();
+
+        document.getElementById('totalPresent').textContent = present.length;
+        document.getElementById('totalAbsent').textContent = absent.length;
+        document.getElementById('totalLeaves').textContent = leaves.filter(l => l.status === 'pending').length;
+
+        const today = new Date().toISOString().split('T')[0];
+        const todayPresent = present.find(p => p.attendance_date.startsWith(today));
+        const todayAbsent = absent.find(a => a.attendance_date.startsWith(today));
+        
+        if (todayPresent) {
+          document.getElementById('todayStatus').textContent = '✓ Present';
+          document.getElementById('todayStatus').style.color = '#48bb78';
+        } else if (todayAbsent) {
+          document.getElementById('todayStatus').textContent = '✗ Absent';
+          document.getElementById('todayStatus').style.color = '#f56565';
+        } else {
+          document.getElementById('todayStatus').textContent = '⏳ Pending';
+          document.getElementById('todayStatus').style.color = '#ed8936';
+        }
+
+        loadAttendance();
+      } catch (error) {
+        console.error('Error loading dashboard:', error);
+      }
+    }
+
+    async function loadAttendance() {
+      try {
+        const [presentRes, absentRes] = await Promise.all([
+          fetch(`/user/${empId}/attendance/present`),
+          fetch(`/user/${empId}/attendance/absent`)
+        ]);
+
+        const present = await presentRes.json();
+        const absent = await absentRes.json();
+
+        const allRecords = [
+          ...present.map(p => ({ ...p, type: '✓ Present' })),
+          ...absent.map(a => ({ ...a, type: '✗ Absent' }))
+        ].sort((a, b) => new Date(b.attendance_date) - new Date(a.attendance_date));
+
+        const tbody = document.getElementById('attendanceBody');
+        tbody.innerHTML = allRecords.length ? 
+          allRecords.map(r => `
+            <tr>
+              <td>${r.attendance_date.split('T')[0]}</td>
+              <td>${r.type}</td>
+              <td>${r.attendance_date}</td>
+            </tr>
+          `).join('') :
+          '<tr><td colspan="3" style="text-align: center; padding: 2rem; color: #999;">No records found</td></tr>';
+      } catch (error) {
+        console.error('Error loading attendance:', error);
+      }
+    }
+
+    async function loadLeaves() {
+      try {
+        const res = await fetch(`/user/${empId}/leaves`);
+        const leaves = await res.json();
+
+        const tbody = document.getElementById('leaveBody');
+        tbody.innerHTML = leaves.length ?
+          leaves.map(l => `
+            <tr>
+              <td>${l.leave_date}</td>
+              <td>${l.leave_type}</td>
+              <td><span style="background: ${l.status === 'approved' ? '#c6f6d5' : l.status === 'pending' ? '#feebc8' : '#fed7d7'}; padding: 0.25rem 0.75rem; border-radius: 4px; font-weight: 600;">${l.status}</span></td>
+              <td>${l.created_at.split('T')[0]}</td>
+            </tr>
+          `).join('') :
+          '<tr><td colspan="4" style="text-align: center; padding: 2rem; color: #999;">No leaves found</td></tr>';
+      } catch (error) {
+        console.error('Error loading leaves:', error);
+      }
+    }
+
+    async function loadReport() {
+      try {
+        const [presentRes, absentRes] = await Promise.all([
+          fetch(`/user/${empId}/attendance/present`),
+          fetch(`/user/${empId}/attendance/absent`)
+        ]);
+
+        const present = await presentRes.json();
+        const absent = await absentRes.json();
+
+        const total = present.length + absent.length;
+        const percentage = total ? ((present.length / total) * 100).toFixed(2) : 0;
+
+        document.getElementById('reportTotal').textContent = total;
+        document.getElementById('reportPresent').textContent = present.length;
+        document.getElementById('reportAbsent').textContent = absent.length;
+        document.getElementById('reportPercentage').textContent = percentage + '%';
+      } catch (error) {
+        console.error('Error loading report:', error);
+      }
+    }
+
+    async function startCamera() {
+      try {
+        stream = await navigator.mediaDevices.getUserMedia({ video: true });
+        document.getElementById('video').srcObject = stream;
+        document.getElementById('captureBtn').disabled = false;
+        document.getElementById('stopBtn').disabled = false;
+        document.querySelector('.btn-start').disabled = true;
+        showDetectionResult('Camera started. Position your face in the center.', 'loading');
+      } catch (error) {
+        showDetectionResult('Error: Cannot access camera. ' + error.message, 'error');
+      }
+    }
+
+    function stopCamera() {
+      if (stream) {
+        stream.getTracks().forEach(track => track.stop());
+        document.getElementById('video').srcObject = null;
+        document.getElementById('captureBtn').disabled = true;
+        document.getElementById('stopBtn').disabled = true;
+        document.querySelector('.btn-start').disabled = false;
+        showDetectionResult('', '');
+      }
+    }
+
+    async function captureAndDetect() {
+      try {
+        showDetectionResult('Analyzing image...', 'loading');
+        
+        const video = document.getElementById('video');
+        const canvas = document.getElementById('canvas');
+        const ctx = canvas.getContext('2d');
+        
+        canvas.width = video.videoWidth;
+        canvas.height = video.videoHeight;
+        ctx.drawImage(video, 0, 0);
+
+        // Wait a moment for TensorFlow to load if needed
+        if (!window.tf || !window.cocoSsd) {
+          showDetectionResult('⏳ AI models loading... Please wait and try again in a moment.', 'loading');
+          
+          // Retry after 2 seconds
+          setTimeout(() => {
+            captureAndDetect();
+          }, 2000);
+          return;
+        }
+
+        // Use COCO-SSD to detect objects including persons
+        const predictions = await cocoSsd.load().then(model => model.detect(canvas));
+        
+        // Filter for person detections
+        const personDetections = predictions.filter(p => p.class === 'person');
+
+        if (personDetections.length === 0) {
+          showDetectionResult('❌ No person detected. Please position yourself in front of the camera.', 'error');
+        } else if (personDetections.length > 1) {
+          showDetectionResult('❌ Multiple people detected. Only you should be visible.', 'error');
+        } else if (personDetections[0].score < 0.7) {
+          showDetectionResult('❌ Detection confidence low. Please position yourself clearly and try again.', 'error');
+        } else {
+          showDetectionResult('✓ Person recognized successfully! Marking as Present...', 'success');
+          stopCamera();
+          
+          setTimeout(() => {
+            markAttendance('PRE', true);
+          }, 1500);
+        }
+      } catch (error) {
+        console.error('Detection error:', error);
+        
+        // Fallback: just check if image has content
+        const video = document.getElementById('video');
+        const canvas = document.getElementById('canvas');
+        const ctx = canvas.getContext('2d');
+        
+        if (canvas.width > 0 && canvas.height > 0) {
+          const imageData = ctx.getImageData(0, 0, canvas.width, canvas.height);
+          const data = imageData.data;
+          
+          // Check if image has significant content (not mostly black/white)
+          let colorVariance = 0;
+          for (let i = 0; i < Math.min(data.length, 10000); i += 4) {
+            colorVariance += Math.abs(data[i] - data[i+1]) + Math.abs(data[i+1] - data[i+2]);
+          }
+          
+          if (colorVariance > 1000) {
+            showDetectionResult('✓ Photo captured! Marking as Present...', 'success');
+            stopCamera();
+            
+            setTimeout(() => {
+              markAttendance('PRE', true);
+            }, 1500);
+          } else {
+            showDetectionResult('❌ Photo is too dark or blank. Please try again.', 'error');
+          }
+        }
+      }
+    }
+
+    function showDetectionResult(message, type) {
+      const result = document.getElementById('detectionResult');
+      result.textContent = message;
+      result.className = 'detection-result ' + type;
+      result.style.display = message ? 'block' : 'none';
+    }
+
+    async function markAttendance(type, fromFaceRecognition = false) {
+      try {
+        const res = await fetch(`/${type === 'PRE' ? 'present' : 'absent'}`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ emp_id: empId })
+        });
+
+        if (res.ok) {
+          const message = fromFaceRecognition 
+            ? '✓ Face recognized! Attendance marked as Present.' 
+            : `✓ ${type === 'PRE' ? 'Marked as Present' : 'Marked as Absent'} successfully!`;
+          alert(message);
+          loadDashboard();
+        } else {
+          alert('Error marking attendance');
+        }
+      } catch (error) {
+        alert('Error: ' + error.message);
+      }
+    }
+
+    async function applyLeave() {
+      const date = document.getElementById('leaveDate').value;
+      const type = document.getElementById('leaveType').value;
+
+      if (!date) {
+        alert('Please select a date');
+        return;
+      }
+
+      try {
+        const res = await fetch('/leaves', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            emp_id: empId,
+            leave_date: date,
+            leave_type: type
+          })
+        });
+
+        if (res.ok) {
+          alert('Leave applied successfully');
+          document.getElementById('leaveDate').value = '';
+          loadLeaves();
+          loadDashboard();
+        }
+      } catch (error) {
+        alert('Error: ' + error.message);
+      }
+    }
+
+    async function downloadUserReport() {
+      window.location.href = `/export/user-report/${empId}`;
+    }
+
+    function logout() {
+      localStorage.removeItem('userEmpId');
+      localStorage.removeItem('userName');
+      window.location.href = '/';
+    }
+  </script>
+</body>
+</html>

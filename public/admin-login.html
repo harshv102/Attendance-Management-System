@@ -1,0 +1,86 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>Admin Login - Attendance System</title>
+  <link rel="stylesheet" href="/css/styles.css">
+  <style>
+    .login-wrap { max-width:420px; margin:4rem auto; }
+    .login-wrap h2 { margin-bottom:1rem; }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <nav class="navbar">
+      <h1>📋 Attendance System</h1>
+    </nav>
+
+    <div class="content">
+      <div id="login-wrap" class="login-wrap">
+        <h2>🔒 Admin Login</h2>
+        <div class="form-container">
+          <div class="form-group">
+            <label for="l-username">Username</label>
+            <input id="l-username" type="text" placeholder="admin" />
+          </div>
+          <div class="form-group">
+            <label for="l-password">Password</label>
+            <input id="l-password" type="password" placeholder="password" />
+          </div>
+          <div class="form-group" style="display:flex; gap:0.5rem;">
+            <button id="l-login" class="btn btn-primary">Login</button>
+            <a href="/" class="btn btn-warning" style="flex:1; text-align:center; text-decoration:none;">Back</a>
+          </div>
+          <div id="l-status" style="margin-top:1rem;color:#333;"></div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    async function doLogin() {
+      const username = document.getElementById('l-username').value.trim();
+      const password = document.getElementById('l-password').value.trim();
+      const statusEl = document.getElementById('l-status');
+      const btn = document.getElementById('l-login');
+      if (!username || !password) {
+        statusEl.textContent = 'Enter username and password';
+        return;
+      }
+      btn.disabled = true;
+      try {
+        const res = await fetch('/admin/login', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ username, password })
+        });
+        const data = await res.json().catch(() => ({}));
+        if (res.ok) {
+          localStorage.setItem('isAdmin', 'true');
+          statusEl.textContent = data.message || 'Login successful';
+          window.location.href = '/app';
+        } else {
+          localStorage.removeItem('isAdmin');
+          statusEl.textContent = data.message || 'Invalid credentials';
+        }
+      } catch (err) {
+        statusEl.textContent = 'Network error: ' + err.message;
+      } finally {
+        btn.disabled = false;
+      }
+    }
+
+    document.addEventListener('DOMContentLoaded', () => {
+      if (localStorage.getItem('isAdmin') === 'true') {
+        window.location.href = '/app';
+        return;
+      }
+      document.getElementById('l-login').addEventListener('click', doLogin);
+      document.getElementById('l-password').addEventListener('keyup', (e) => {
+        if (e.key === 'Enter') doLogin();
+      });
+    });
+  </script>
+</body>
+</html>

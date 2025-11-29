@@ -1,0 +1,108 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>Login - Attendance System</title>
+  <link rel="stylesheet" href="/css/styles.css">
+  <style>
+    .login-container {
+      max-width: 500px;
+      margin: 5rem auto;
+    }
+    .login-card {
+      background: white;
+      padding: 2.5rem;
+      border-radius: 8px;
+      box-shadow: 0 4px 15px rgba(0, 0, 0, 0.2);
+    }
+    .login-card h2 {
+      text-align: center;
+      margin-bottom: 2rem;
+      border: none;
+      color: #333;
+    }
+    .login-card p {
+      text-align: center;
+      color: #666;
+      margin-bottom: 2rem;
+      font-size: 1rem;
+    }
+    .button-group {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 1rem;
+      margin-bottom: 1.5rem;
+    }
+    .btn-large {
+      padding: 1.5rem;
+      text-align: center;
+      font-size: 1.1rem;
+      text-decoration: none;
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      align-items: center;
+      border-radius: 8px;
+      font-weight: 600;
+      transition: all 0.3s ease;
+      border: none;
+      cursor: pointer;
+    }
+    .btn-admin {
+      background: #667eea;
+      color: white;
+    }
+    .btn-admin:hover {
+      background: #764ba2;
+      transform: translateY(-3px);
+      box-shadow: 0 4px 12px rgba(102, 126, 234, 0.3);
+    }
+    .btn-user {
+      background: #48bb78;
+      color: white;
+    }
+    .btn-user:hover {
+      background: #38a169;
+      transform: translateY(-3px);
+      box-shadow: 0 4px 12px rgba(72, 187, 120, 0.3);
+    }
+    .icon {
+      font-size: 2rem;
+      margin-bottom: 0.5rem;
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <nav class="navbar">
+      <h1>📋 Attendance System</h1>
+    </nav>
+
+    <div class="content">
+      <div class="login-container">
+        <div class="login-card">
+          <h2>Welcome to Attendance System</h2>
+          <p>Please select your login type to continue</p>
+
+          <div class="button-group">
+            <a href="/admin" class="btn-large btn-admin">
+              <div class="icon">🔐</div>
+              <div>Admin Login</div>
+            </a>
+            <a href="/user" class="btn-large btn-user">
+              <div class="icon">👤</div>
+              <div>User Login</div>
+            </a>
+          </div>
+
+          <div style="text-align: center; padding-top: 1rem; border-top: 1px solid #e2e8f0;">
+            <p style="color: #999; font-size: 0.9rem;">Admin: username <strong>admin</strong> / password <strong>password</strong></p>
+            <p style="color: #999; font-size: 0.9rem;">User: Enter your Employee ID</p>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</body>
+</html>
